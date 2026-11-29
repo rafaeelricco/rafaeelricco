@@ -1,0 +1,30 @@
+name: VPS Validate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: r1cco-ci
+    timeout-minutes: 135
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check workflow runner isolation
+        run: /opt/r1cco-ci/check-boundary.py --probe-network
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Render the current profile panels
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/build-profile.mjs
