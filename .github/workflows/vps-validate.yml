@@ -1,24 +1,21 @@
-name: VPS Validate
-
+name: Verify isolated repository CI
 on:
-  pull_request:
-
+  push:
+    branches: [rafaeelricco/verify-isolated-ci]
 permissions:
   contents: read
-
-concurrency:
-  group: vps-validate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   validate:
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: r1cco-ci
-    timeout-minutes: 15
+    runs-on: [profile-ci-canary]
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify the runner and child container boundaries
+        run: |
+          /opt/r1cco-ci/check-boundary.py --probe-network
+          docker run --rm --mount type=bind,src=/opt/r1cco-ci,dst=/opt/r1cco-ci,readonly --mount type=bind,src=/etc/nod-ci,dst=/etc/nod-ci,readonly python:3.12-alpine python /opt/r1cco-ci/check-boundary.py --probe-network
       - uses: Platane/snk@master
         with:
           github_user_name: rafaeelricco
